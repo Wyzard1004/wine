@@ -1,7 +1,7 @@
 # How PCA dimension affects tuned k-NN error on Wine and handwritten digits
 
 William Zhang, Pranav Gupta, and Viren Bankapur (Open Team 20)  
-[Preliminary video presentation](https://youtu.be/HR-JUWmf9BA)
+[Video presentation (4:49)](https://youtu.be/E2zea9OvaYQ)
 
 ## Abstract
 
