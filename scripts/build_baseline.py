@@ -49,12 +49,12 @@ def pipeline(r: int) -> Pipeline:
     return Pipeline(steps)
 
 
-def evaluate_outer(index, train, test, X, y):
+def evaluate_outer(index, train, test, X, y, k_grid=K_GRID):
     assert not np.intersect1d(train, test).size
     inner = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED+index+1).split(X[train], y[train]))
     rows = []
     for r in REPRESENTATIONS:
-        search = GridSearchCV(pipeline(r), {"knn__n_neighbors": K_GRID},
+        search = GridSearchCV(pipeline(r), {"knn__n_neighbors": k_grid},
                               scoring="accuracy", cv=inner, refit=True, n_jobs=1)
         search.fit(X[train], y[train])
         scaler = search.best_estimator_.named_steps["scale"]
@@ -68,7 +68,8 @@ def evaluate_outer(index, train, test, X, y):
     return {"index": index, "train_ids": (train+1).tolist(), "test_ids": (test+1).tolist(), "models": rows}
 
 
-def run(workers: int) -> dict:
+def run(workers: int, k_grid=K_GRID) -> dict:
+    """Evaluate the original Wine protocol with the supplied neighbor-count grid."""
     wine = load_wine()
     X, y = wine.data, wine.target+1
     assert X.shape == (178, 13) and np.isfinite(X).all()
@@ -77,7 +78,8 @@ def run(workers: int) -> dict:
     completed = []
     # Shared data are read-only; every search owns its pipeline and CV fits.
     with threadpool_limits(limits=1), ThreadPoolExecutor(max_workers=workers) as pool:
-        pending = [pool.submit(evaluate_outer, i, train, test, X, y) for i, (train, test) in enumerate(outer)]
+        pending = [pool.submit(evaluate_outer, i, train, test, X, y, k_grid)
+                   for i, (train, test) in enumerate(outer)]
         for future in as_completed(pending):
             completed.append(future.result())
             if len(completed) % 5 == 0:
@@ -113,7 +115,7 @@ def run(workers: int) -> dict:
             "predictions": predictions[r].tolist(),
         })
     return {"metadata": {"seed": SEED, "repeats": REPEATS, "outer_folds": FOLDS, "inner_folds": 5,
-                         "inner_seed_range": [43, 92], "k_grid": K_GRID,
+                         "inner_seed_range": [43, 92], "k_grid": k_grid,
                          "repeat_summary": "Pool all 178 held-out predictions within each complete repeat; summarize ten repeat accuracies.",
                          "uncertainty": "Sample SD across repeats describes partition/tuning-split sensitivity. MC SE=SD/sqrt(10) describes the estimated partition average conditional on these wines, not population uncertainty.",
                          "source": "https://archive.ics.uci.edu/dataset/109/wine"},

@@ -97,7 +97,7 @@ async function main() {
     const report = await browser.newPage();
     await report.goto(new URL('../docs/report.html', url).href, {waitUntil: 'networkidle'});
     await report.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
-    assert.equal(await report.locator('figure img').count(), 6, 'All report figures must load.');
+    assert.equal(await report.locator('figure img').count(), 1, 'The training-CV figure must load.');
     assert.equal(await report.locator('h1').count(), 1);
     await report.close();
     await page.locator('[data-tab="overview"]').click();

@@ -7,6 +7,9 @@ htmlcov/
 node_modules/
 test-results/
 playwright-report/
+.chart-data-*/
+docs/pca-knn-video.mp4
+docs/pca-knn-video.srt
 .DS_Store
 .env
 .env.*

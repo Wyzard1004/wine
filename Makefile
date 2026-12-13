@@ -7,6 +7,8 @@ install:
 
 analyze:
 	$(PYTHON) -m src.analysis
+	$(PYTHON) -m src.wine_study
+	$(PYTHON) -m src.multiple_features
 
 test:
 	$(PYTHON) -m pytest -q

@@ -1,0 +1,31 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[preprint,nonatbib]{neurips_2026}
+\usepackage{amsmath,amssymb,calc}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx,float}
+\floatplacement{figure}{H}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newsavebox\pandocbox
+\newcommand{\pandocbounded}[1]{%
+  \sbox\pandocbox{#1}%
+  \ifdim\wd\pandocbox>\linewidth
+    \resizebox{\linewidth}{!}{\usebox\pandocbox}%
+  \else\usebox\pandocbox\fi}
+
+\title{$title$}
+\author{$for(author)$$author$$sep$ \and $endfor$$if(author-note)$\\[5pt]
+  {\normalfont\underline{$author-note$}}$endif$}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+$abstract$
+\end{abstract}
+
+$body$
+
+\end{document}

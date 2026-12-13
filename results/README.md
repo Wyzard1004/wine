@@ -1,17 +1,29 @@
 # Generated results
 
-Recreate every artifact with `python3 -m src.analysis` from the repository root.
-The analysis is deterministic for the recorded dependency versions. No network or
-model service is required. All CSV and JSON accuracies are **fractions** in [0, 1];
-multiply by 100 for percentages. Multiply accuracy differences by 100 for percentage
-points. Standard deviations are sample SDs over five folds (`ddof=1`), not confidence
-intervals.
+Run `make analyze` from the repository root to regenerate the paper and dashboard results. Scores and differences in CSV and JSON use fractions. Multiply by 100 to get percentages or percentage points.
+
+## Paper experiments
+
+| Artifact | Contents |
+| --- | --- |
+| `wine_nested_cv.csv` | Table 1 values for all representations, with the matched wider-k run |
+| `wine_repeated_cv.json` | Both grids, partition summaries, selected k values and the paired bootstrap interval |
+| `wine_paired_predictions.csv` | Paired correctness averaged over ten held-out predictions per wine and model |
+| `multiple_features.json` | Training-CV search and fold SDs, selected models and held-out scores with intervals |
+| `multiple_features_test_predictions.csv` | True digit and both predictions for each frozen test row |
+| `figures/multiple_features_cv.png` | PCA dimension versus tuned training-CV error with fold SD bars |
+
+The Wine repeat SD and Monte Carlo SE are based on ten pooled repeat scores. Its paired bootstrap uses one mean difference per wine. The Multiple Features test rows and tuning settings are fixed in the [protocol](../data/multiple_features_protocol.json).
+
+## Wine dashboard
+
+Recreate the original dashboard survey with `python -m src.analysis`. The fixed-k comparison uses a single five-fold partition. Its standard deviations are sample SDs over five folds.
 
 | Artifact | Contents |
 | --- | --- |
 | `analysis.json` | Complete dashboard data, metadata, methods, and results |
-| `model_comparison.csv` | Primary fixed-k comparison (all features; 2, 5, 10 PCs) |
-| `fold_scores.csv` | Per-fold accuracy and train/test sizes for the primary comparison |
+| `model_comparison.csv` | Fixed-k dashboard comparison (all features; 2, 5, 10 PCs) |
+| `fold_scores.csv` | Per-fold accuracy and train/test sizes for the fixed-k comparison |
 | `cv_splits.json` | Exact 1-based sample identifiers in the five shared outer folds |
 | `oof_predictions.csv` | Actual class and out-of-fold prediction for every sample/model |
 | `class_metrics.csv` | Precision, recall, F1, and support from out-of-fold predictions |
@@ -21,19 +33,11 @@ intervals.
 | `explained_variance.csv` | Full-data descriptive PCA variance ratios |
 | `pca_loadings.csv` | Full-data PCA unit eigenvectors (rows); signs are arbitrary |
 | `pca_projection.csv` | Full-data two-component projection and cultivar labels |
-| `figures/` | Six charts, each in PNG and SVG format |
+| `figures/` | Six dashboard charts, each in PNG and SVG format |
 
 All classification scores use training-fold-only scaling and optional PCA. The
 full-data PCA projection and loadings describe the observations and are not inputs
 to model evaluation. Each out-of-fold prediction is made by a classifier that did
 not train on that observation. The same five folds are reused across representations.
 
-The baseline and five-component model both classify 173/178 out-of-fold observations
-correctly. Their mean fold accuracies differ slightly because fold sizes are 36, 36,
-36, 35, and 35. The primary comparison fixes k=5 in advance. The sensitivity graph
-must not be used to choose k and then report that same graph's best score as an
-unbiased estimate; the separate nested-CV extension tunes k inside training data.
-
-Results concern one small historical dataset and one partition. Overlapping training
-sets make fold scores dependent. The study makes no significance, equivalence, or
-external-generalization claim.
+The baseline and five-component model both classify 173 of 178 out-of-fold observations correctly at k = 5. Their mean fold accuracies differ slightly because fold sizes are 36, 36, 36, 35 and 35.

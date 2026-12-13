@@ -1,165 +1,130 @@
-# Principal components and wine classification
+# How PCA dimension affects tuned k-NN error on Wine and handwritten digits
 
-**A comparison of k-nearest neighbours with original chemical features and PCA**  
-Pranav, Viren, and William
+William Zhang, Pranav Gupta, and Viren Bankapur (Open Team 20)  
+[Preliminary video presentation](https://youtu.be/HR-JUWmf9BA)
 
 ## Abstract
 
-We investigate how principal component analysis (PCA) changes the accuracy of k-nearest neighbours (k-NN) when classifying wine cultivars. The UCI Wine dataset contains 178 samples, 13 chemical measurements, and three classes. We compare a baseline using all 13 standardised features with models using 2, 5, and 10 principal components. Each model uses five neighbours and the same shuffled, stratified five-fold split; scaling and PCA are fitted only on each training fold. Mean accuracy is 97.17% for the baseline, 96.65% with two components, 97.19% with five components, and 96.06% with ten components. The baseline and five-component model both classify 173 of 178 samples correctly in their pooled out-of-fold predictions. Five components therefore provide a substantial reduction in dimension with similar observed accuracy, rather than evidence of a predictive improvement. Accuracy does not increase monotonically with the number of retained components. An exploratory neighbour-count sweep and a separately nested tuning experiment examine the sensitivity of this result.
+How does the number of principal components affect k-nearest neighbours (k-NN) classification error when we tune the neighbour count separately for each representation? On 178 wines, mean error across ten repeats of nested cross-validation rises from 3.65% with all 13 features to 15.56% with one component. Six or seven components give the lowest observed error (2.92%), but the mean reduction of 0.73 percentage points is smaller than its standard deviation across repeats (1.45 points). On UCI Multiple Features, training cross-validation selects 64 components from 649 inputs. On 400 held-out digits, this model makes 11 errors (2.75%) and the baseline makes 10 (2.50%). The paired 95% interval for the difference runs from -0.92 to +1.38 percentage points. Thus, the observed errors are close, but the comparison does not establish equivalence.
 
-## 1. Introduction
+## Introduction
 
-Our research question is: **How does classification accuracy change when k-NN uses principal components instead of all the original features to classify wine varieties?** This follows the comparison set out in the [project proposal](../project_proposal).
+Principal component analysis (PCA) changes which observations are near one another by restricting Euclidean distances to the variation retained in the projection. Removing redundant or noisy variation can preserve class neighbourhoods with fewer coordinates, while dropping a low-variance direction that separates classes can increase error.
 
-k-NN assigns a class using nearby training samples. Because the chemical measurements have different scales, using raw Euclidean distances would allow features with larger numerical ranges to dominate. We therefore standardise each feature before fitting k-NN.
+Since the best neighbourhood size can change with the projection, we tune *k* separately for each component count *r* and for the baseline on all standardised inputs. Using the same folds for every choice lets us compare representations without forcing one model to use a neighbour count chosen for another. Wine lets us examine every *r* from 1 to 13, while Multiple Features lets us test a dimension chosen on training data.
 
-PCA creates orthogonal directions that explain variation in the standardised data. Retaining a subset of these directions reduces the number of coordinates used to calculate distances. This could remove redundant information, but it could also discard useful class information: PCA uses variation in the features, not the class labels, to choose its directions. We test the proposed component counts of 2, 5, and 10 while keeping the classifier and evaluation splits consistent.
+## Related work
 
-## 2. Data and exploration
+Goldberger et al. [1] compared two-component PCA with supervised projections using 1-NN on Wine. Fournier and Aloise [2] varied the projection dimension and tuned *k* on image datasets, including MNIST, with an original-feature baseline. Jain et al. [3] tuned k-NN on individual Multiple Features blocks and also evaluated combinations of classifiers across blocks. We apply PCA to the joint feature vector and evaluate each dimension against the same tuned all-feature baseline. Following Varma and Simon [4], we use separate data for tuning and evaluation.
 
-The data are the UCI Wine dataset, acquired through the copy distributed with `sklearn.datasets.load_wine`. The committed [CSV](../data/wine.csv) makes the observations available without a subsequent network download. The source dataset consists of chemical measurements of wines from the same region of Italy, derived from three different cultivars. The target identifies a cultivar class; it is not a wine-quality score. UCI does not provide cultivar names, so we use Class 1, Class 2, and Class 3. [1, 2]
+<!-- pagebreak -->
 
-| Check | Result |
-| --- | --- |
-| Feature matrix | 178 samples × 13 numeric features |
-| Target | 178 class labels |
-| Number of classes | 3 |
-| Class 1 | 59 samples |
-| Class 2 | 71 samples |
-| Class 3 | 48 samples |
-| Missing feature values | 0 |
-| Licence | Creative Commons Attribution 4.0 International |
+## Data
 
-The 13 features are alcohol, malic acid, ash, alcalinity of ash, magnesium, total phenols, flavanoids, nonflavanoid phenols, proanthocyanins, colour intensity, hue, OD280/OD315 of diluted wines, and proline. The CSV also includes sample identifiers and class labels; these are metadata and are excluded from the feature matrix. [Data documentation](../data/README.md) records the provenance and label mapping.
+**Wine.** We use the scikit-learn copy of UCI Wine, which contains 178 wines from three cultivars with 59, 71 and 48 observations per class. The inputs are 13 chemical measurements per wine, with no missing values. [5]
 
-For exploration, we fit a separate scaler and PCA on the complete feature matrix. The first two components explain 55.41% of the standardised feature variance; the first five explain 80.16%, and the first ten explain 96.17%. The two-dimensional plot helps describe class structure and overlap. These full-data transformations are used only for descriptive figures, loadings, and variance summaries. They are never reused to evaluate a classifier.
+**Multiple Features.** Six files describe the same 2,000 handwritten digits, with 200 examples per class [6]. We join each digit's Fourier coefficients (76), profile correlations (216), Karhunen–Loève coefficients (64), pixel averages (240), Zernike moments (47) and morphological features (6) into a single row of 649 measurements. The files identify corresponding digits across blocks but provide no writer IDs.
 
-![Wine samples projected onto the first two principal components, coloured by cultivar class.](../results/figures/pca_projection.png)
+## Methods
 
-*Figure 1. Full-data PCA projection for exploration. This visualisation is separate from the fold-specific PCA models used for validation.*
+**Matched pipelines.** We estimate scaling parameters on each training fold and use them to standardise that fold and its validation data. The baseline uses all standardised inputs with uniform-weight Euclidean k-NN. For the PCA pipelines, we fit a full singular value decomposition of the standardised training data and pass the first *r* component scores to the same classifier without whitening. All pipelines use the same splits and search odd *k* from 1 to 25, with ties in validation accuracy going to the smaller *k*.
 
-![Individual and cumulative fractions of standardised feature variance explained by the principal components.](../results/figures/explained_variance.png)
+With all directions retained, PCA is an orthogonal change of basis and preserves Euclidean distances. Thus, the full-dimensional PCA pipeline serves as an implementation check. Dropping a component removes its contribution to every squared distance, which can change the ordering of neighbours even after standardisation.
 
-*Figure 2. Retained variance describes the features, rather than directly measuring classification performance.*
+**Wine evaluation.** We run ten repeats of stratified five-fold outer cross-validation (CV) with seed 42. Each outer training set has a stratified five-fold inner split shared across models (seeds 43–92). For each *r* from 1 to 13 and for the baseline, we select *k* on the inner folds, refit on the outer training set and predict the outer validation fold.
 
-## 3. Methods
+Within each repeat we pool the 178 held-out predictions, giving each wine equal weight, and subtract PCA error from baseline error to measure the paired reduction. We compute the mean and sample standard deviation (SD) across the ten complete repeats. The Monte Carlo standard error (MC SE) of the mean equals the repeat SD divided by the square root of ten.
 
-### 3.1 Matched classification pipelines
+For the paired interval, we average each wine's correctness over its ten held-out predictions under each model and subtract baseline correctness from six-component correctness. We draw 10,000 samples of 178 wines with replacement, keeping each pair together, and take the 2.5th and 97.5th percentiles of the resampled mean differences. We test sensitivity to the neighbour grid by extending it to odd *k* through 49 on the same partitions.
 
-The baseline is `StandardScaler → k-NN`. Each reduced model is `StandardScaler → PCA → k-NN`. Standardisation subtracts the training mean and divides by the training standard deviation. PCA operates on these standardised features without whitening. The classifier uses five neighbours, uniform voting weights, and Euclidean distance. The component counts are fixed in advance at 2, 5, and 10, following the proposal.
+**Multiple Features evaluation.** Before fitting, we freeze an 80/20 split of individual digits stratified by class (seed 42), with 160 training and 40 test examples per class. On the 1,600 training rows, we use the same stratified five-fold split (seed 42) to tune *k* for the baseline and choose both *r* and *k* for PCA. We consider 1, 2, 4, 8, 16, 32, 64, 128, 256 and 512 components, breaking ties by smaller *r* and then smaller *k*. We fit one full basis per training fold, use its first *r* directions for each candidate and check predictions at *r* = 649 against the baseline.
 
-We use scikit-learn pipelines so that scaling and PCA are refitted inside each training fold. Validation observations are transformed using only the quantities learned from that fold's training data. Fitting either transformation to the complete dataset before cross-validation would allow information from validation observations into model preparation. [3]
+After training CV selects both configurations, we refit on all 1,600 training rows and evaluate each model once on the same 400 test digits. We report 95% Wilson intervals for the test error of each model [7]. For the paired PCA-minus-baseline difference, we compute one-sided 97.5% Clopper–Pearson upper limits on each directional discordance rate [8]. The negative of the limit for baseline-only errors and the limit for PCA-only errors bound the difference, with at least 95% joint coverage under a pooled binomial model.
 
-### 3.2 Cross-validation and reported quantities
+<!-- pagebreak -->
 
-We use five-fold stratified cross-validation with shuffling and random seed 42. All models receive the same training and validation indices. Three validation folds contain 36 samples and two contain 35; each observation is evaluated once, after training on the other four folds.
+## Results
 
-Our primary summary is the arithmetic mean of the five validation accuracies. We report the sample standard deviation across those five scores, using a denominator of four. This describes fold-to-fold variability; it is not a standard error or a confidence interval. The folds share training observations, so their scores are dependent.
+### Wine
 
-For a direct comparison, we subtract each baseline fold's accuracy from the accuracy on the same fold for each PCA model. The mean of these paired differences is reported in percentage points. We also pool the held-out predictions to calculate an out-of-fold accuracy, a confusion matrix, and per-class precision, recall, and F1. Pooled accuracy weights each observation equally, whereas mean fold accuracy weights each fold equally.
+*Table 1. Wine error across ten repeats of nested CV. Each repeat pools one prediction per wine across five outer folds. Paired reduction is baseline error minus PCA error, so positive values favour PCA. All columns after error use percentage points (pp).*
 
-No separate external test set is used. The fixed-k results describe this specified cross-validation experiment and should not be interpreted as a guarantee of performance on new wine collections.
+| Model | Error (%) | Repeat SD | MC SE | Paired reduction | Paired SD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 3.65 | 1.03 | 0.33 | 0.00 | 0.00 |
+| 1 PC | 15.56 | 1.50 | 0.47 | -11.91 | 1.42 |
+| 2 PCs | 4.04 | 1.05 | 0.33 | -0.39 | 1.85 |
+| 3 PCs | 3.82 | 0.74 | 0.23 | -0.17 | 1.57 |
+| 4 PCs | 4.04 | 0.91 | 0.29 | -0.39 | 1.68 |
+| 5 PCs | 3.82 | 0.64 | 0.20 | -0.17 | 1.35 |
+| 6 PCs | 2.92 | 0.74 | 0.23 | +0.73 | 1.45 |
+| 7 PCs | 2.92 | 0.69 | 0.22 | +0.73 | 1.45 |
+| 8 PCs | 3.48 | 0.91 | 0.29 | +0.17 | 1.27 |
+| 9 PCs | 3.60 | 0.85 | 0.27 | +0.06 | 1.11 |
+| 10 PCs | 3.76 | 1.03 | 0.32 | -0.11 | 1.52 |
+| 11 PCs | 3.54 | 0.65 | 0.21 | +0.11 | 0.95 |
+| 12 PCs | 3.76 | 0.75 | 0.24 | -0.11 | 0.95 |
+| 13 PCs | 3.65 | 1.03 | 0.33 | 0.00 | 0.00 |
 
-### 3.3 Neighbour-count sensitivity and tuning
+One component raises error by 11.91 pp, well above the paired repeat SD of 1.42 pp. Six and seven components give the largest mean reduction, 0.73 pp, or about one fewer mistake per repeat. For both, the paired SD of 1.45 pp is almost twice the mean reduction. With six components, the difference ranges from four more mistakes than the baseline to five fewer, depending on the split.
 
-The main comparison keeps the neighbour count fixed at five. We additionally evaluate neighbour counts 1, 3, 5, 7, 9, and 11 on the same outer splits for each representation. This sweep is exploratory. Selecting whichever result looks best on these validation folds and reporting it as an independently evaluated tuned model would be optimistic.
+The pointwise 95% paired bootstrap interval for the six-component reduction (+0.11 to +1.52 pp) excludes zero even though the direction of the difference changes across repeats. The bootstrap varies the mix of wines while holding their predictions fixed, whereas the repeat SD measures how much the result changes when we repartition the same wines and refit the models.
 
-We therefore run a separate nested cross-validation experiment for neighbour-count selection. Each of the five outer training sets contains an inner, stratified three-fold search over the same six neighbour counts. Scaling and PCA are fitted inside the search pipelines. After selection, the pipeline is refitted on the complete outer training set and scored once on its held-out outer fold. The representation is fixed separately for each nested experiment; this procedure selects the neighbour count, not the number of principal components. [4]
+**Sensitivity to the neighbour count.** The baseline selects the original upper limit, *k* = 25, in 6 of 50 fits. With the wider grid, 9 of 50 baseline fits choose *k* above 25, and mean baseline error stays at 3.65% (repeat SD 0.93 pp). Six and seven components give 2.98% and 2.81% error (repeat SDs 0.75 and 0.79 pp), and their gains of 0.67 and 0.84 pp fall within paired SDs of 1.26 and 1.36 pp. One component is the only setting whose gap exceeds one paired repeat SD on either grid. With all 13 components, PCA reproduces the baseline's selected neighbour counts and predictions on every split of both grids.
 
-The inner split seed is 42 plus the outer fold number. When neighbour counts tie on the inner mean accuracy, the search selects the smallest tied count, following its ascending parameter order.
+<!-- pagebreak -->
 
-## 4. Main results
+### Multiple Features
 
-As a basic reference, a classifier that always predicts the most frequent training class reaches a mean accuracy of 39.90% on the same folds. The main baseline below uses all 13 chemical features with k-NN.
+Training CV selects 64 components for PCA, and both models select seven neighbours in separate searches. PCA makes 25 validation errors and the baseline makes 26 out of 1,600, a reduction of 0.06 pp against a paired fold SD of 0.46 pp. In Figure 1, error exceeds the baseline by more than one paired fold SD at 1, 2, 4 and 8 components. From 16 through 512 components, the gaps fall within one paired fold SD. All 649 components reproduce the baseline predictions for every training fold and candidate *k*.
 
-| Representation | Coordinates used | Mean accuracy | Sample SD | Difference from baseline |
+![Multiple Features training CV error after tuning k separately at each dimension. Bars show one SD across five folds. The dashed line and band show the 649-feature baseline and its fold SD. Training CV selects 64 components. Both axes use log scales.](../results/figures/multiple_features_cv.png)
+
+*Table 2. Multiple Features error on 1,600 training digits and 400 held-out digits. Parentheses give the training CV fold SD in pp. Brackets give 95% Wilson intervals for each test error rate.*
+
+| Model | Dimensions | *k* | CV error (%) | Test error (%) |
 | --- | ---: | ---: | ---: | ---: |
-| Original features | 13 | 97.17% | 2.02 pp | 0.00 pp |
-| PCA | 2 | 96.65% | 2.32 pp | −0.52 pp |
-| PCA | 5 | 97.19% | 1.96 pp | +0.02 pp |
-| PCA | 10 | 96.06% | 1.55 pp | −1.11 pp |
+| Baseline | 649 | 7 | 1.63 (0.71) | 2.50 [1.36, 4.54] |
+| PCA | 64 | 7 | 1.56 (0.63) | 2.75 [1.54, 4.86] |
 
-![Five-fold classification accuracy for the original features and PCA representations, with fold variability.](../results/figures/accuracy_comparison.png)
+On the test set, both models classify 389 digits correctly and miss the same ten. Only the baseline gets the remaining digit right, so PCA makes one extra error (11 versus 10). The paired difference in test error, PCA minus baseline, is +0.25 pp. Its conservative 95% interval spans zero (-0.92 to +1.38 pp), leaving room for either a gain or a loss.
 
-*Figure 3. The main comparison keeps the neighbour count fixed at five. Variability is the sample standard deviation across the matched folds.*
+## Discussion
 
-The table reports a fixed neighbour count of five. The standard deviation is measured in percentage points (pp). The apparent advantage of the five-component model is only 0.0159 percentage points before rounding. Both that model and the original-feature baseline correctly classify 173 of 178 out-of-fold observations, giving a pooled accuracy of 97.19%. Their tiny difference in mean fold accuracy arises because the mistakes are distributed differently between folds of 35 and 36 samples. It does not correspond to one model getting more samples correct overall.
+The Wine estimates describe fixed dimensions on outer folds, and the Multiple Features test evaluates a dimension selected from training data. The 64-component digit model uses about one tenth of the original dimensions for neighbour search, though fitting PCA and projecting new digits still require all six feature blocks.
 
-The two-component model correctly classifies 172 of 178 observations, while the ten-component model correctly classifies 171. Out-of-fold predictions are made by five fitted models, each evaluated only on its held-out fold; they are not in-sample predictions from one model trained on all 178 observations.
+<!-- pagebreak -->
 
-For both the baseline and five-component model, all five errors concern samples from Class 2. Their Class 2 recall is 66/71, or 92.96%, while their recalls for Classes 1 and 3 are 100% in this experiment. The baseline assigns two of those Class 2 samples to Class 1 and three to Class 3; the five-component model assigns one to Class 1 and four to Class 3. Matching total accuracy therefore does not mean the classifiers make identical predictions.
+## Limitations
 
-![Out-of-fold confusion matrices for the four fixed-k models.](../results/figures/confusion_matrices.png)
+**Wine.** The 50 outer folds share training data and reuse the same 178 wines, so we cannot treat their errors as independent [9]. Repeat SD and MC SE describe partition noise for these wines. We explored Wine before this study and chose six components after inspecting the grid. The bootstrap omits uncertainty from model selection and refitting, so the apparent gain remains exploratory.
 
-*Figure 4. Counts pool predictions made only when each observation was held out. Rows identify true classes and columns identify predicted classes.*
+**Multiple Features.** We split individual digits without grouping by writer, so the same writer may appear in both sets. The intervals assume independent test digits, and the result may not reflect performance on new writers.
 
-Using five principal components reduces the distance calculation from 13 coordinates to five, a reduction of 61.5%, while retaining similar observed accuracy. This is a reduction in feature-space dimension; the experiment does not establish an end-to-end speedup, because fitting and applying PCA also have a computational cost.
+**Equivalence.** We did not specify an acceptable error difference in advance. Thus, “similar” describes the observed rates, and the digit interval spanning zero does not establish equivalence.
 
-The [machine-readable results](../results/analysis.json) include the unrounded fold scores, paired differences, confusion matrices, and class metrics. The [dashboard](../dashboard/index.html) provides an interactive comparison and a view of the underlying observations.
+## Conclusion
 
-## 5. Sensitivity and tuning results
-
-The exploratory sweep gives the following mean accuracies on the shared outer folds:
-
-| Neighbours | Original features | PCA, 2 components | PCA, 5 components | PCA, 10 components |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 95.51% | 96.10% | 96.05% | 95.51% |
-| 3 | 96.62% | 96.65% | 96.62% | 97.17% |
-| 5 | 97.17% | 96.65% | 97.19% | 96.06% |
-| 7 | 97.19% | 96.65% | 96.06% | 97.75% |
-| 9 | 97.19% | 96.65% | 96.63% | 97.19% |
-| 11 | 96.62% | 96.08% | 96.08% | 97.76% |
-
-![Mean classification accuracy as the neighbour count changes for each representation.](../results/figures/knn_sensitivity.png)
-
-*Figure 5. The sweep is descriptive. Choosing the highest point after seeing these scores would use the validation folds for selection.*
-
-The ordering depends on the neighbour count. At five neighbours, the five-component model is close to the baseline; at seven or eleven neighbours, the ten-component model has higher observed accuracy. The five-component result should therefore be read as a finding under the fixed classifier setting, not as a universally best representation.
-
-The separately nested experiment evaluates selecting a neighbour count using only each outer training set:
-
-| Representation | Nested mean accuracy | Sample SD | Selected neighbours, outer folds 1–5 |
-| --- | ---: | ---: | --- |
-| Original features | 97.75% | 2.38 pp | 5, 11, 5, 1, 11 |
-| PCA, 2 components | 96.65% | 2.32 pp | 3, 3, 7, 3, 3 |
-| PCA, 5 components | 96.05% | 2.54 pp | 3, 9, 11, 11, 3 |
-| PCA, 10 components | 97.75% | 2.38 pp | 5, 3, 9, 9, 11 |
-
-The baseline and ten-component representation tie in nested mean accuracy. The five-component representation scores lower than in the fixed-k experiment, illustrating that tuning does not guarantee an improvement on unseen folds. Selected neighbour counts differ between outer folds because each search sees a different training subset.
-
-These outputs answer different questions. A high point on the sweep is a candidate setting seen during exploration. A nested score evaluates a specified tuning procedure on outer observations that were not used for that selection. Neither replaces the fixed-k comparison that isolates the effect of the proposed component counts. Full sweep variability and nested fold results are in [analysis.json](../results/analysis.json) and the [CSV exports](../results/).
-
-## 6. Discussion and limitations
-
-The observed results support PCA as a way to compress the representation while maintaining high accuracy on this dataset. At a fixed neighbour count of five, five components perform similarly to the original 13 features, and even two components retain a high classification accuracy. The sensitivity and nested experiments show that the ranking changes with the classifier setting. Retaining more variance does not always improve classification: ten components retain more feature variance than five, yet have lower measured accuracy in the fixed-k experiment. Variance explains the geometry of the measurements; it does not by itself identify the most useful geometry for class separation.
-
-The dataset is small. One incorrect prediction changes pooled accuracy by approximately 0.56 percentage points, which exceeds the mean accuracy gap between the baseline and five-component model. Validation folds have only 35 or 36 observations, so moving one mistake between folds also changes the fold summaries noticeably.
-
-We use one seeded outer partition. A different partition could alter the ordering of these closely performing models. The reported standard deviations describe those five folds and do not establish a statistically significant difference. Repeated, matched cross-validation would help assess sensitivity to partition choice; external samples would be needed to assess generalisation to other wine collections.
-
-The comparison is limited to one dataset, uniform-weight Euclidean k-NN, and the specified representations. It does not establish that five components are universally optimal. Inspecting multiple component counts and neighbour counts also introduces opportunities for selection effects. The nested experiment handles neighbour-count tuning within each representation, but comparing the representations after seeing their outer scores remains a descriptive comparison.
-
-Finally, a full-data PCA scatter plot can make classes appear visually separated without proving held-out predictive performance. We keep that descriptive plot separate from the fold-specific transformations used for evaluation.
-
-The feature correlations help motivate reducing dimension: total phenols and flavanoids have a Pearson correlation of 0.865 in this dataset. This indicates shared variation, but a correlation between measurements does not prove that either can be discarded without affecting a classifier.
-
-![Pearson correlations among the 13 chemical measurements.](../results/figures/feature_correlations.png)
-
-*Figure 6. Full-data feature correlations are descriptive and do not enter validation preprocessing.*
-
-## 7. Conclusion
-
-For this matched five-fold experiment, replacing 13 standardised features with five principal components preserves the observed performance of k-NN: the two models make the same number of correct out-of-fold predictions. Two components produce slightly lower accuracy, and ten components do not improve the result. PCA can therefore provide a smaller representation with a modest or negligible accuracy cost here, but the results do not demonstrate that PCA improves accuracy or that more retained components always help. Repeated partitions and an independent dataset would be useful next checks.
+With *k* tuned separately, one component raises CV error on both datasets. Relative to all features, six or seven components yield about one fewer Wine error per repeat, while 64 components yield one extra error on 400 test digits. Thus, PCA reduces the search dimension with no consistent advantage in error.
 
 ## Reproducibility
 
-The repository includes the acquired data, Python analysis, pinned dependencies, result tables, figures, and a static dashboard. Run `python3 -m src.analysis` from the repository root after installing [requirements.txt](../requirements.txt) to regenerate the outputs. The recorded environment uses Python 3.10.12 and scikit-learn 1.7.2; exact library versions are also saved in `results/analysis.json`. CSV exports include fold scores, out-of-fold predictions, model comparisons, class metrics, PCA summaries, and tuning results. Every report figure is available in both PNG and SVG format.
+The [Wine](../src/wine_study.py) and [Multiple Features](../src/multiple_features.py) scripts use [pinned dependencies](../requirements.txt) and export [scores and predictions](../results/README.md). The [digit protocol](../data/multiple_features_protocol.json) fixes the test rows, grids and seeds. The original [Wine script](https://github.com/Wyzard1004/wine/blob/f578b6c692dde5ccacc90348d92944d300a3e477/scripts/build_baseline.py) and [baseline results](https://github.com/Wyzard1004/wine/blob/f578b6c692dde5ccacc90348d92944d300a3e477/baseline.txt) are public.
 
-The original [proposal](../project_proposal) and [early-draft guidelines](../early_draft_guidlines) are preserved. The [early draft](early_draft.md) records the acquired-data and baseline checkpoint, and the [paper outline](paper_outline.md) maps the report section by section. Follow the commands in the [repository README](../README.md) to run the checks or serve the dashboard locally.
+## Author contributions and acknowledgements {.unnumbered}
 
-## References
+Pranav Gupta prepared the data and implemented scaling and PCA. Viren Bankapur implemented k-NN and ran validation. William Zhang evaluated the results, prepared the figures and coordinated the report.
 
-1. Aeberhard, S., & Forina, M. (1992). *Wine* [Dataset]. UCI Machine Learning Repository. [Dataset and licence](https://archive.ics.uci.edu/dataset/109/wine). DOI: [10.24432/C5PC7J](https://doi.org/10.24432/C5PC7J). Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-2. scikit-learn documentation. [`load_wine`](https://scikit-learn.org/1.7/modules/generated/sklearn.datasets.load_wine.html).
-3. scikit-learn documentation. [Common pitfalls and recommended practices](https://scikit-learn.org/1.7/common_pitfalls.html).
-4. scikit-learn documentation. [Nested versus non-nested cross-validation](https://scikit-learn.org/1.7/auto_examples/model_selection/plot_nested_cross_validation_iris.html).
+We thank the reviewer for feedback and UCI for the data. We used OpenAI Codex to help write code, verify results, draft the paper, prepare slides and edit the video.
+
+## References {.unnumbered}
+
+1. Goldberger, J., Roweis, S., Hinton, G. and Salakhutdinov, R. (2004). Neighbourhood components analysis. *Advances in Neural Information Processing Systems* 17. [Paper](https://proceedings.neurips.cc/paper_files/paper/2004/file/42fe880812925e520249e808937738d2-Paper.pdf)
+2. Fournier, Q. and Aloise, D. (2019). Empirical comparison between autoencoders and traditional dimensionality reduction methods. *IEEE AIKE*, 211–214. [Paper](https://arxiv.org/pdf/2103.04874)
+3. Jain, A. K., Duin, R. P. W. and Mao, J. (2000). Statistical pattern recognition: a review. *IEEE Transactions on Pattern Analysis and Machine Intelligence* 22(1), 4–37. [DOI](https://doi.org/10.1109/34.824819)
+4. Varma, S. and Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. *BMC Bioinformatics* 7, 91. [DOI](https://doi.org/10.1186/1471-2105-7-91)
+5. Aeberhard, S. and Forina, M. (1992). *Wine*. UCI Machine Learning Repository. [DOI](https://doi.org/10.24432/C5PC7J)
+6. Duin, R. (1998). *Multiple Features*. UCI Machine Learning Repository. [DOI](https://doi.org/10.24432/C5HC70)
+7. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association* 22(158), 209–212. [DOI](https://doi.org/10.1080/01621459.1927.10502953)
+8. Clopper, C. J. and Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. *Biometrika* 26(4), 404–413. [DOI](https://doi.org/10.1093/biomet/26.4.404)
+9. Bates, S., Hastie, T. and Tibshirani, R. (2024). Cross-validation: what does it estimate and how well does it do it? *Journal of the American Statistical Association* 119(546), 1434–1445. [DOI](https://doi.org/10.1080/01621459.2023.2197686)

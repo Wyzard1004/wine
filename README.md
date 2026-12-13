@@ -1,6 +1,6 @@
 # Wine / in perspective
 
-How does k-nearest neighbours classification change when PCA replaces the original chemical measurements? This project answers the question in [the proposal](project_proposal) with reproducible experiments, a complete paper, and an interactive dashboard.
+How does PCA dimension affect classification error when the neighbour count is tuned? The [five-page paper](docs/report.pdf) compares k-nearest neighbours (k-NN) with and without PCA on UCI Wine and Multiple Features. The interactive Wine dashboard shows the initial fixed-k exploration.
 
 ![Wine research dashboard showing model comparisons and the PCA projection](docs/dashboard-preview.png)
 
@@ -18,30 +18,30 @@ The dashboard includes model comparisons, a neighbour-count sensitivity view, an
 
 ## Main finding
 
-With five neighbours and the same stratified five-fold partition:
+| Dataset | All-feature error | Reduced PCA error | Evaluation |
+| :--- | ---: | ---: | :--- |
+| Wine | 3.65% (13 features) | 2.92% (6 or 7 PCs) | Ten repeats of matched nested CV |
+| Multiple Features | 2.50% (649 features) | 2.75% (64 PCs) | Shared stratified 400-digit test set |
 
-| Representation | Dimensions | Mean accuracy | Fold SD | Correct out-of-fold |
-| :--- | ---: | ---: | ---: | ---: |
-| Standardised original features | 13 | 97.17% | 2.02 pp | 173 / 178 |
-| PCA | 2 | 96.65% | 2.32 pp | 172 / 178 |
-| PCA | 5 | 97.19% | 1.96 pp | 173 / 178 |
-| PCA | 10 | 96.06% | 1.55 pp | 171 / 178 |
+On Wine, one component raises error to 15.56%, while six or seven components reduce mean error by 0.73 percentage points. The paired SD across ten complete repeats is 1.45 points. The 50 outer folds reuse the same wines, so their errors are dependent.
 
-Five components preserve the baseline's pooled accuracy while reducing the representation from 13 dimensions to 5. Its **0.016 percentage-point** advantage in mean fold accuracy is a near tie: the models make the same number of correct predictions, and the folds have slightly different sizes. These results do not establish that PCA improves generalisation. Fold SD describes variability; it is not a confidence interval.
+On Multiple Features, PCA makes one extra error on 400 test digits. The paired 95% interval for PCA minus baseline runs from −0.92 to +1.38 percentage points. We set no tolerance in advance, so the comparison cannot establish equivalence. The data lack writer IDs, and test error may not reflect performance on new writers.
 
 ## Reproduce the project
 
-Python **3.10** was used for the committed results. Dependencies are pinned in `requirements.txt`.
+Dependencies are pinned in `requirements.txt`. The workflow tests Python 3.10. The final experiments were run on Python 3.12 with the same pins.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m src.analysis
+python -m src.wine_study
+python -m src.multiple_features
 python -m pytest -q
 ```
 
-The analysis command loads scikit-learn's bundled UCI Wine copy, exports the raw data, and regenerates all JSON, CSV tables, and figures. The dataset is bundled with scikit-learn, so running the experiments needs no further download once dependencies are installed. `make analyze`, `make test`, and `make serve` are equivalent shortcuts.
+`src.analysis` regenerates the dashboard data. The Wine study reproduces the original nested-CV grid and runs the wider grid on the same folds. The Multiple Features study uses the local UCI archive and [frozen protocol](data/multiple_features_protocol.json) to reproduce training selection and the one-shot test comparison. All three runs work offline after dependency installation. `make analyze` runs all three experiments.
 
 ## What is included
 
@@ -50,30 +50,23 @@ The analysis command loads scikit-learn's bundled UCI Wine copy, exports the raw
 | [Dashboard](dashboard/index.html) | Static HTML, CSS, and JavaScript; responsive and usable offline through a local server |
 | [Complete paper](docs/report.md) | Research question, methods, measured results, interpretation, limitations, and references |
 | [Formatted paper](docs/report.html) · [PDF](docs/report.pdf) | Browser and print editions of the complete paper |
+| [Presentation slides](docs/pca-knn-video-slides.pptx) | Six slides with timed speaker notes for the team presentation |
 | [Early draft](docs/early_draft.md) | Acquired data, size and shape, working baseline, and feasibility assessment |
 | [Paper outline](docs/paper_outline.md) | Section-by-section outline required by the draft guidelines |
-| [Analysis](src/analysis.py) | Data preparation, matched evaluation, sensitivity study, nested tuning, and figure generation |
-| [Data](data/) | All 178 samples, 13 measurements, class labels, and provenance |
+| [Wine study](src/wine_study.py) · [Multiple Features study](src/multiple_features.py) | Final paper experiments |
+| [Dashboard analysis](src/analysis.py) | Wine data preparation, fixed-k comparison, exploratory sensitivity and figures |
+| [Data](data/) | Both datasets, provenance and frozen digit test membership |
 | [Results](results/) | Dashboard JSON, model comparison tables, fold-level outputs, predictions, and figures |
 | [Tests](tests/) | Data integrity, evaluation, preprocessing, and exported-result checks |
 
-The original [early draft guidelines](early_draft_guidlines) and [project proposal](project_proposal) are preserved. All proposed work is completed together; the original division of responsibilities does not constrain the implementation.
-
 ## Evaluation choices
 
-- The main comparison fixes **k = 5**, uniform neighbour weights, Euclidean distance, and **five shuffled stratified folds with seed 42**. Every representation uses the same splits.
-- `StandardScaler` and optional PCA are fitted inside each training-fold pipeline. PCA uses the full SVD solver without whitening. Validation rows never influence fitted transformations.
-- Mean accuracy and sample SD are calculated over the five folds. Pooled out-of-fold accuracy weights each sample equally. Confusion matrices use one held-out prediction per sample.
-- The neighbour-count sweep is exploratory. A separate nested cross-validation experiment selects k using inner training folds and reports outer-fold performance, avoiding reuse of tuning scores as evaluation results.
-- The PCA projection, loadings, correlations, and explained variance fitted on all 178 samples are **descriptive**. They are separate from the fold-specific transformations used for classification.
-
-This is a small historical dataset with one fixed evaluation partition and no external validation. Cultivar labels are anonymous classes, not named grape varieties or wine-quality ratings.
+- The paper compares tuned classifiers on matched splits, with standardisation and PCA fitted using each training fold. The [Wine Table 1 CSV](results/wine_nested_cv.csv) contains both k grids and all 14 representations. The [Multiple Features summary](results/multiple_features.json) contains the full training search and scores for the two test procedures.
+- The dashboard uses one shared five-fold partition and fixed k = 5 for its main display. Its PCA projection and variance summaries describe the complete Wine dataset.
 
 ## Data source and licence
 
-Aeberhard, S. & Forina, M. (1992). *Wine* [Dataset]. UCI Machine Learning Repository. [doi:10.24432/C5PC7J](https://doi.org/10.24432/C5PC7J). The data are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [data/README.md](data/README.md) for changes and provenance. The original UCI download was checked against scikit-learn's copy: all measurements and class labels match after converting scikit-learn's labels from 0–2 to 1–3.
-
-Method references: [scikit-learn's leakage guidance](https://scikit-learn.org/stable/common_pitfalls.html), [nested cross-validation](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html), and [the Wine loader](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_wine.html).
+Both UCI datasets are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Attribution, archive details and preprocessing are documented in the [data README](data/README.md).
 
 ## Browser checks
 
@@ -96,8 +89,8 @@ python -m pip install -r requirements-docs.txt
 python scripts/render_report.py
 ```
 
-The HTML includes a print stylesheet. Chromium's print dialog can save it as a PDF. For an automated export after installing the browser tools above:
+To rebuild the five-page PDF, install Pandoc and Tectonic and extract `neurips_2026.sty` from the [official NeurIPS 2026 paper kit](https://neurips.cc/Conferences/2026/CallForPapers). Run:
 
 ```bash
-npm run report:pdf
+python scripts/render_report.py --pdf --neurips-style /path/to/neurips_2026.sty
 ```

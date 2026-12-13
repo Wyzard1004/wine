@@ -5,7 +5,7 @@
   "description": "Optional browser checks for the static Wine research dashboard",
   "scripts": {
     "test:dashboard": "node scripts/test-dashboard.cjs",
-    "report:pdf": "node scripts/export-report.cjs"
+    "report:pdf": "python scripts/render_report.py --pdf"
   },
   "devDependencies": {
     "playwright": "1.61.1"

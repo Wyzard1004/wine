@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A reproducible study of principal component analysis and k-nearest neighbours on the UCI Wine dataset, with matched validation, results, and figures.">
+  <meta name="description" content="A matched comparison of tuned k-nearest neighbours with and without PCA on UCI Wine and Multiple Features.">
   <meta name="generator" content="scripts/render_report.py; Python-Markdown 3.7">
   <meta name="theme-color" content="#78384b">
-  <title>Principal components and wine classification — Wine research</title>
+  <title>How PCA dimension affects tuned k-NN error on Wine and handwritten digits — Wine research</title>
   <link rel="icon" href="../dashboard/favicon.svg" type="image/svg+xml">
   <style>:root{--paper:#f7f6f2;--ink:#292b29;--muted:#626d5b;--wine:#78384b;--border:#e8e7e0;--serif:Georgia,'Times New Roman',serif;--sans:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:30px}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}a{color:var(--wine);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:3px solid #b77588;outline-offset:5px}.skip-link{position:absolute;top:-60px;left:12px;background:#fff;padding:10px;z-index:5}.skip-link:focus{top:12px}.site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px max(5vw,20px);border-bottom:1px solid var(--border);background:#ffffffa0}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--serif);font-size:24px;letter-spacing:-.5px}.brand img{width:34px;height:34px}.brand span{color:var(--muted);font-size:17px;letter-spacing:0}.header-actions{display:flex;gap:18px;align-items:center;font-size:12px}.header-actions a{color:var(--ink);text-decoration:none}.header-actions a:hover{text-decoration:underline}.print-button{font:inherit;border:1px solid #d7d7cc;color:var(--ink);border-radius:6px;background:transparent;padding:9px 13px;cursor:pointer}.print-button:hover{background:#eeede7}.layout{display:grid;grid-template-columns:205px minmax(0,880px);gap:64px;max-width:1260px;margin:0 auto;padding:58px 34px 90px}.contents{align-self:start;position:sticky;top:30px;max-height:calc(100vh - 60px);overflow:auto;padding-top:9px}.contents-label,.eyebrow{font-size:10px;font-weight:650;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}.contents-label{margin:0 0 18px}.toc ul{list-style:none;padding:0;margin:0}.toc li{margin:0 0 12px}.toc li ul{padding:10px 0 0 12px;border-left:1px solid var(--border);margin:10px 0 17px}.toc li ul li{margin-bottom:9px}.toc a{display:block;color:#626d5b;font-size:11px;line-height:1.6;text-decoration:none}.toc a:hover{color:var(--wine)}main{min-width:0}.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 18px}.eyebrow:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--wine)}article{font-family:var(--serif);font-size:17px;line-height:1.85}h1,h2,h3{font-weight:400;line-height:1.2;scroll-margin-top:24px}h1{font-size:57px;letter-spacing:-2px;margin:0 0 24px;max-width:820px}h2{font-size:31px;letter-spacing:-.55px;margin:54px 0 19px;padding-top:21px;border-top:1px solid var(--border)}h3{font-size:22px;letter-spacing:-.3px;margin:31px 0 14px}p{margin:0 0 20px}article>p:first-of-type{font-family:var(--sans);font-size:13px;line-height:1.9;color:var(--muted);margin:0 0 38px}strong{font-weight:650}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#efeee8;border-radius:3px;padding:2px 5px;font-size:.8em;overflow-wrap:anywhere}pre{overflow:auto;background:#efeee8;border-radius:7px;padding:18px;font-size:14px;line-height:1.7}pre code{padding:0;background:none}blockquote{margin:25px 0;padding:7px 24px;border-left:3px solid var(--wine);color:var(--muted)}.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:7px;background:#fff;margin:27px 0 29px}table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:11px;line-height:1.65;font-variant-numeric:tabular-nums}th{padding:15px 16px;text-align:left;font-size:10px;font-weight:600;color:#626d5b;background:#f0f1eb;white-space:nowrap}td{padding:13px 16px;border-top:1px solid #efefe9;color:#636c5c;vertical-align:top}tbody tr:hover{background:#fafaf6}td:first-child{color:#3e4836;font-weight:550}figure{margin:34px 0 37px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:20px}figure img{display:block;width:100%;height:auto}figcaption{font-family:var(--sans);font-size:11px;line-height:1.8;color:var(--muted);padding:14px 2px 0}article img{max-width:100%;height:auto}article ol,article ul{padding-left:25px}article li{margin-bottom:12px}article h2:last-of-type~ol{font-family:var(--sans);font-size:12px;line-height:1.9;overflow-wrap:anywhere}.article-footer{border-top:1px solid var(--border);padding-top:24px;margin-top:44px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:12px}.article-footer a{text-decoration:none}.site-footer{border-top:1px solid var(--border);padding:24px max(5vw,20px);display:flex;justify-content:space-between;gap:20px;font-size:10px;color:var(--muted)}
 @media(max-width:1000px){.layout{grid-template-columns:170px minmax(0,1fr);gap:32px;padding:44px 26px 65px}h1{font-size:47px}.brand span{display:none}}
 @media(max-width:760px){.layout{display:block;padding:34px 22px 55px}.contents{position:static;max-height:none;padding:0 0 20px;margin-bottom:31px;border-bottom:1px solid var(--border)}.contents-label{margin-bottom:12px}.toc>ul{display:flex;flex-wrap:wrap;column-gap:18px;row-gap:6px}.toc>ul>li{margin:0}.toc li ul{display:none}.toc a{font-size:10px}.header-actions{gap:12px;font-size:10px}.site-header{padding:19px 22px}.brand{font-size:22px;gap:9px}.brand img{width:29px;height:29px}h1{font-size:43px;letter-spacing:-1.3px}h2{font-size:28px;margin-top:38px}h3{font-size:21px}article{font-size:16px;line-height:1.85}figure{padding:10px;margin:27px 0}figcaption{font-size:10px;padding:10px 3px 3px}th,td{padding:11px}.site-footer{font-size:9px;padding:22px;flex-wrap:wrap}}
-@media(max-width:420px){.site-header{gap:12px}.header-actions>a{display:none}.print-button{font-size:10px}h1{font-size:37px}.layout{padding:29px 18px 45px}.article-footer{align-items:flex-start;flex-direction:column;gap:10px}}
+@media(max-width:420px){.site-header{gap:12px}.header-actions>a:not(.print-button){display:none}.print-button{font-size:10px}h1{font-size:37px}.layout{padding:29px 18px 45px}.article-footer{align-items:flex-start;flex-direction:column;gap:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @page{margin:18mm}
 @media print{html{scroll-behavior:auto}body{background:#fff;color:#000}.site-header,.contents,.eyebrow,.site-footer,.article-footer,.skip-link{display:none!important}.layout{display:block;max-width:none;padding:0;margin:0}article{font-size:10.5pt;line-height:1.6}h1{font-size:29pt;letter-spacing:-.7px;margin-bottom:14pt}h2{font-size:18pt;margin-top:22pt;padding-top:10pt;break-after:avoid}h3{font-size:13pt;break-after:avoid}p{orphans:3;widows:3;margin-bottom:11pt}article>p:first-of-type{font-size:9pt;margin-bottom:20pt}a{color:inherit}figure{break-inside:avoid;border:0;padding:0;margin:18pt 0}figure img{max-height:175mm;object-fit:contain}figcaption{font-size:8pt;padding-top:6pt}.table-wrap{overflow:visible;break-inside:avoid;border:0;margin:15pt 0}table{font-size:8pt}th{font-size:7.5pt}th,td{padding:7pt 6pt}th{background:#f0f1eb;print-color-adjust:exact}article h2:last-of-type~ol{font-size:8pt}code{font-size:8pt}pre{white-space:pre-wrap}}</style>
@@ -23,8 +23,8 @@
     <a class="brand" href="../dashboard/" aria-label="Wine research dashboard"><img src="../dashboard/favicon.svg" alt="" width="34" height="34">Wine <span>/ Research report</span></a>
     <nav class="header-actions" aria-label="Report actions">
       <a href="../dashboard/">← Dashboard</a>
+      <a href="report.pdf" download>Paper PDF ↓</a>
       <a href="report.md" download>Source Markdown ↓</a>
-      <button class="print-button" type="button" onclick="window.print()">Print / save PDF</button>
     </nav>
   </header>
   <div class="layout">
@@ -33,19 +33,20 @@
       <div class="toc">
 <ul>
 <li><a href="#abstract">Abstract</a></li>
-<li><a href="#1-introduction">1. Introduction</a></li>
-<li><a href="#2-data-and-exploration">2. Data and exploration</a></li>
-<li><a href="#3-methods">3. Methods</a><ul>
-<li><a href="#31-matched-classification-pipelines">3.1 Matched classification pipelines</a></li>
-<li><a href="#32-cross-validation-and-reported-quantities">3.2 Cross-validation and reported quantities</a></li>
-<li><a href="#33-neighbour-count-sensitivity-and-tuning">3.3 Neighbour-count sensitivity and tuning</a></li>
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#related-work">Related work</a></li>
+<li><a href="#data">Data</a></li>
+<li><a href="#methods">Methods</a></li>
+<li><a href="#results">Results</a><ul>
+<li><a href="#wine">Wine</a></li>
+<li><a href="#multiple-features">Multiple Features</a></li>
 </ul>
 </li>
-<li><a href="#4-main-results">4. Main results</a></li>
-<li><a href="#5-sensitivity-and-tuning-results">5. Sensitivity and tuning results</a></li>
-<li><a href="#6-discussion-and-limitations">6. Discussion and limitations</a></li>
-<li><a href="#7-conclusion">7. Conclusion</a></li>
+<li><a href="#discussion">Discussion</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#conclusion">Conclusion</a></li>
 <li><a href="#reproducibility">Reproducibility</a></li>
+<li><a href="#author-contributions-and-acknowledgements">Author contributions and acknowledgements</a></li>
 <li><a href="#references">References</a></li>
 </ul>
 </div>
@@ -54,243 +55,223 @@
     <main id="report">
       <p class="eyebrow">Wine research · The full study</p>
       <article aria-label="Research paper">
-        <h1 id="principal-components-and-wine-classification">Principal components and wine classification</h1>
-<p><strong>A comparison of k-nearest neighbours with original chemical features and PCA</strong><br>
-Pranav, Viren, and William</p>
+        <h1 id="how-pca-dimension-affects-tuned-k-nn-error-on-wine-and-handwritten-digits">How PCA dimension affects tuned k-NN error on Wine and handwritten digits</h1>
+<p>William Zhang, Pranav Gupta, and Viren Bankapur (Open Team 20)<br>
+<a href="https://youtu.be/HR-JUWmf9BA">Preliminary video presentation</a></p>
 <h2 id="abstract">Abstract</h2>
-<p>We investigate how principal component analysis (PCA) changes the accuracy of k-nearest neighbours (k-NN) when classifying wine cultivars. The UCI Wine dataset contains 178 samples, 13 chemical measurements, and three classes. We compare a baseline using all 13 standardised features with models using 2, 5, and 10 principal components. Each model uses five neighbours and the same shuffled, stratified five-fold split; scaling and PCA are fitted only on each training fold. Mean accuracy is 97.17% for the baseline, 96.65% with two components, 97.19% with five components, and 96.06% with ten components. The baseline and five-component model both classify 173 of 178 samples correctly in their pooled out-of-fold predictions. Five components therefore provide a substantial reduction in dimension with similar observed accuracy, rather than evidence of a predictive improvement. Accuracy does not increase monotonically with the number of retained components. An exploratory neighbour-count sweep and a separately nested tuning experiment examine the sensitivity of this result.</p>
-<h2 id="1-introduction">1. Introduction</h2>
-<p>Our research question is: <strong>How does classification accuracy change when k-NN uses principal components instead of all the original features to classify wine varieties?</strong> This follows the comparison set out in the <a href="../project_proposal">project proposal</a>.</p>
-<p>k-NN assigns a class using nearby training samples. Because the chemical measurements have different scales, using raw Euclidean distances would allow features with larger numerical ranges to dominate. We therefore standardise each feature before fitting k-NN.</p>
-<p>PCA creates orthogonal directions that explain variation in the standardised data. Retaining a subset of these directions reduces the number of coordinates used to calculate distances. This could remove redundant information, but it could also discard useful class information: PCA uses variation in the features, not the class labels, to choose its directions. We test the proposed component counts of 2, 5, and 10 while keeping the classifier and evaluation splits consistent.</p>
-<h2 id="2-data-and-exploration">2. Data and exploration</h2>
-<p>The data are the UCI Wine dataset, acquired through the copy distributed with <code>sklearn.datasets.load_wine</code>. The committed <a href="../data/wine.csv">CSV</a> makes the observations available without a subsequent network download. The source dataset consists of chemical measurements of wines from the same region of Italy, derived from three different cultivars. The target identifies a cultivar class; it is not a wine-quality score. UCI does not provide cultivar names, so we use Class 1, Class 2, and Class 3. [1, 2]</p>
+<p>How does the number of principal components affect k-nearest neighbours (k-NN) classification error when we tune the neighbour count separately for each representation? On 178 wines, mean error across ten repeats of nested cross-validation rises from 3.65% with all 13 features to 15.56% with one component. Six or seven components give the lowest observed error (2.92%), but the mean reduction of 0.73 percentage points is smaller than its standard deviation across repeats (1.45 points). On UCI Multiple Features, training cross-validation selects 64 components from 649 inputs. On 400 held-out digits, this model makes 11 errors (2.75%) and the baseline makes 10 (2.50%). The paired 95% interval for the difference runs from -0.92 to +1.38 percentage points. Thus, the observed errors are close, but the comparison does not establish equivalence.</p>
+<h2 id="introduction">Introduction</h2>
+<p>Principal component analysis (PCA) changes which observations are near one another by restricting Euclidean distances to the variation retained in the projection. Removing redundant or noisy variation can preserve class neighbourhoods with fewer coordinates, while dropping a low-variance direction that separates classes can increase error.</p>
+<p>Since the best neighbourhood size can change with the projection, we tune <em>k</em> separately for each component count <em>r</em> and for the baseline on all standardised inputs. Using the same folds for every choice lets us compare representations without forcing one model to use a neighbour count chosen for another. Wine lets us examine every <em>r</em> from 1 to 13, while Multiple Features lets us test a dimension chosen on training data.</p>
+<h2 id="related-work">Related work</h2>
+<p>Goldberger et al. [1] compared two-component PCA with supervised projections using 1-NN on Wine. Fournier and Aloise [2] varied the projection dimension and tuned <em>k</em> on image datasets, including MNIST, with an original-feature baseline. Jain et al. [3] tuned k-NN on individual Multiple Features blocks and also evaluated combinations of classifiers across blocks. We apply PCA to the joint feature vector and evaluate each dimension against the same tuned all-feature baseline. Following Varma and Simon [4], we use separate data for tuning and evaluation.</p>
+<!-- pagebreak -->
+
+<h2 id="data">Data</h2>
+<p><strong>Wine.</strong> We use the scikit-learn copy of UCI Wine, which contains 178 wines from three cultivars with 59, 71 and 48 observations per class. The inputs are 13 chemical measurements per wine, with no missing values. [5]</p>
+<p><strong>Multiple Features.</strong> Six files describe the same 2,000 handwritten digits, with 200 examples per class [6]. We join each digit's Fourier coefficients (76), profile correlations (216), Karhunen–Loève coefficients (64), pixel averages (240), Zernike moments (47) and morphological features (6) into a single row of 649 measurements. The files identify corresponding digits across blocks but provide no writer IDs.</p>
+<h2 id="methods">Methods</h2>
+<p><strong>Matched pipelines.</strong> We estimate scaling parameters on each training fold and use them to standardise that fold and its validation data. The baseline uses all standardised inputs with uniform-weight Euclidean k-NN. For the PCA pipelines, we fit a full singular value decomposition of the standardised training data and pass the first <em>r</em> component scores to the same classifier without whitening. All pipelines use the same splits and search odd <em>k</em> from 1 to 25, with ties in validation accuracy going to the smaller <em>k</em>.</p>
+<p>With all directions retained, PCA is an orthogonal change of basis and preserves Euclidean distances. Thus, the full-dimensional PCA pipeline serves as an implementation check. Dropping a component removes its contribution to every squared distance, which can change the ordering of neighbours even after standardisation.</p>
+<p><strong>Wine evaluation.</strong> We run ten repeats of stratified five-fold outer cross-validation (CV) with seed 42. Each outer training set has a stratified five-fold inner split shared across models (seeds 43–92). For each <em>r</em> from 1 to 13 and for the baseline, we select <em>k</em> on the inner folds, refit on the outer training set and predict the outer validation fold.</p>
+<p>Within each repeat we pool the 178 held-out predictions, giving each wine equal weight, and subtract PCA error from baseline error to measure the paired reduction. We compute the mean and sample standard deviation (SD) across the ten complete repeats. The Monte Carlo standard error (MC SE) of the mean equals the repeat SD divided by the square root of ten.</p>
+<p>For the paired interval, we average each wine's correctness over its ten held-out predictions under each model and subtract baseline correctness from six-component correctness. We draw 10,000 samples of 178 wines with replacement, keeping each pair together, and take the 2.5th and 97.5th percentiles of the resampled mean differences. We test sensitivity to the neighbour grid by extending it to odd <em>k</em> through 49 on the same partitions.</p>
+<p><strong>Multiple Features evaluation.</strong> Before fitting, we freeze an 80/20 split of individual digits stratified by class (seed 42), with 160 training and 40 test examples per class. On the 1,600 training rows, we use the same stratified five-fold split (seed 42) to tune <em>k</em> for the baseline and choose both <em>r</em> and <em>k</em> for PCA. We consider 1, 2, 4, 8, 16, 32, 64, 128, 256 and 512 components, breaking ties by smaller <em>r</em> and then smaller <em>k</em>. We fit one full basis per training fold, use its first <em>r</em> directions for each candidate and check predictions at <em>r</em> = 649 against the baseline.</p>
+<p>After training CV selects both configurations, we refit on all 1,600 training rows and evaluate each model once on the same 400 test digits. We report 95% Wilson intervals for the test error of each model [7]. For the paired PCA-minus-baseline difference, we compute one-sided 97.5% Clopper–Pearson upper limits on each directional discordance rate [8]. The negative of the limit for baseline-only errors and the limit for PCA-only errors bound the difference, with at least 95% joint coverage under a pooled binomial model.</p>
+<!-- pagebreak -->
+
+<h2 id="results">Results</h2>
+<h3 id="wine">Wine</h3>
+<p><em>Table 1. Wine error across ten repeats of nested CV. Each repeat pools one prediction per wine across five outer folds. Paired reduction is baseline error minus PCA error, so positive values favour PCA. All columns after error use percentage points (pp).</em></p>
 <div class="table-wrap" role="region" aria-label="Scrollable report table" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Check</th>
-<th scope="col">Result</th>
+<th scope="col">Model</th>
+<th scope="col" style="text-align: right;">Error (%)</th>
+<th scope="col" style="text-align: right;">Repeat SD</th>
+<th scope="col" style="text-align: right;">MC SE</th>
+<th scope="col" style="text-align: right;">Paired reduction</th>
+<th scope="col" style="text-align: right;">Paired SD</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Feature matrix</td>
-<td>178 samples × 13 numeric features</td>
+<td>Baseline</td>
+<td style="text-align: right;">3.65</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">0.33</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
 </tr>
 <tr>
-<td>Target</td>
-<td>178 class labels</td>
+<td>1 PC</td>
+<td style="text-align: right;">15.56</td>
+<td style="text-align: right;">1.50</td>
+<td style="text-align: right;">0.47</td>
+<td style="text-align: right;">-11.91</td>
+<td style="text-align: right;">1.42</td>
 </tr>
 <tr>
-<td>Number of classes</td>
-<td>3</td>
+<td>2 PCs</td>
+<td style="text-align: right;">4.04</td>
+<td style="text-align: right;">1.05</td>
+<td style="text-align: right;">0.33</td>
+<td style="text-align: right;">-0.39</td>
+<td style="text-align: right;">1.85</td>
 </tr>
 <tr>
-<td>Class 1</td>
-<td>59 samples</td>
+<td>3 PCs</td>
+<td style="text-align: right;">3.82</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: right;">0.23</td>
+<td style="text-align: right;">-0.17</td>
+<td style="text-align: right;">1.57</td>
 </tr>
 <tr>
-<td>Class 2</td>
-<td>71 samples</td>
+<td>4 PCs</td>
+<td style="text-align: right;">4.04</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">0.29</td>
+<td style="text-align: right;">-0.39</td>
+<td style="text-align: right;">1.68</td>
 </tr>
 <tr>
-<td>Class 3</td>
-<td>48 samples</td>
+<td>5 PCs</td>
+<td style="text-align: right;">3.82</td>
+<td style="text-align: right;">0.64</td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">-0.17</td>
+<td style="text-align: right;">1.35</td>
 </tr>
 <tr>
-<td>Missing feature values</td>
-<td>0</td>
+<td>6 PCs</td>
+<td style="text-align: right;">2.92</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: right;">0.23</td>
+<td style="text-align: right;">+0.73</td>
+<td style="text-align: right;">1.45</td>
 </tr>
 <tr>
-<td>Licence</td>
-<td>Creative Commons Attribution 4.0 International</td>
+<td>7 PCs</td>
+<td style="text-align: right;">2.92</td>
+<td style="text-align: right;">0.69</td>
+<td style="text-align: right;">0.22</td>
+<td style="text-align: right;">+0.73</td>
+<td style="text-align: right;">1.45</td>
+</tr>
+<tr>
+<td>8 PCs</td>
+<td style="text-align: right;">3.48</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">0.29</td>
+<td style="text-align: right;">+0.17</td>
+<td style="text-align: right;">1.27</td>
+</tr>
+<tr>
+<td>9 PCs</td>
+<td style="text-align: right;">3.60</td>
+<td style="text-align: right;">0.85</td>
+<td style="text-align: right;">0.27</td>
+<td style="text-align: right;">+0.06</td>
+<td style="text-align: right;">1.11</td>
+</tr>
+<tr>
+<td>10 PCs</td>
+<td style="text-align: right;">3.76</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">0.32</td>
+<td style="text-align: right;">-0.11</td>
+<td style="text-align: right;">1.52</td>
+</tr>
+<tr>
+<td>11 PCs</td>
+<td style="text-align: right;">3.54</td>
+<td style="text-align: right;">0.65</td>
+<td style="text-align: right;">0.21</td>
+<td style="text-align: right;">+0.11</td>
+<td style="text-align: right;">0.95</td>
+</tr>
+<tr>
+<td>12 PCs</td>
+<td style="text-align: right;">3.76</td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">0.24</td>
+<td style="text-align: right;">-0.11</td>
+<td style="text-align: right;">0.95</td>
+</tr>
+<tr>
+<td>13 PCs</td>
+<td style="text-align: right;">3.65</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">0.33</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
 </tr>
 </tbody>
 </table></div>
-<p>The 13 features are alcohol, malic acid, ash, alcalinity of ash, magnesium, total phenols, flavanoids, nonflavanoid phenols, proanthocyanins, colour intensity, hue, OD280/OD315 of diluted wines, and proline. The CSV also includes sample identifiers and class labels; these are metadata and are excluded from the feature matrix. <a href="../data/README.md">Data documentation</a> records the provenance and label mapping.</p>
-<p>For exploration, we fit a separate scaler and PCA on the complete feature matrix. The first two components explain 55.41% of the standardised feature variance; the first five explain 80.16%, and the first ten explain 96.17%. The two-dimensional plot helps describe class structure and overlap. These full-data transformations are used only for descriptive figures, loadings, and variance summaries. They are never reused to evaluate a classifier.</p>
-<figure><img decoding="sync" alt="Wine samples projected onto the first two principal components, coloured by cultivar class." src="../results/figures/pca_projection.png"><figcaption>Figure 1. Full-data PCA projection for exploration. This visualisation is separate from the fold-specific PCA models used for validation.</figcaption></figure>
-<figure><img decoding="sync" alt="Individual and cumulative fractions of standardised feature variance explained by the principal components." src="../results/figures/explained_variance.png"><figcaption>Figure 2. Retained variance describes the features, rather than directly measuring classification performance.</figcaption></figure>
-<h2 id="3-methods">3. Methods</h2>
-<h3 id="31-matched-classification-pipelines">3.1 Matched classification pipelines</h3>
-<p>The baseline is <code>StandardScaler → k-NN</code>. Each reduced model is <code>StandardScaler → PCA → k-NN</code>. Standardisation subtracts the training mean and divides by the training standard deviation. PCA operates on these standardised features without whitening. The classifier uses five neighbours, uniform voting weights, and Euclidean distance. The component counts are fixed in advance at 2, 5, and 10, following the proposal.</p>
-<p>We use scikit-learn pipelines so that scaling and PCA are refitted inside each training fold. Validation observations are transformed using only the quantities learned from that fold's training data. Fitting either transformation to the complete dataset before cross-validation would allow information from validation observations into model preparation. [3]</p>
-<h3 id="32-cross-validation-and-reported-quantities">3.2 Cross-validation and reported quantities</h3>
-<p>We use five-fold stratified cross-validation with shuffling and random seed 42. All models receive the same training and validation indices. Three validation folds contain 36 samples and two contain 35; each observation is evaluated once, after training on the other four folds.</p>
-<p>Our primary summary is the arithmetic mean of the five validation accuracies. We report the sample standard deviation across those five scores, using a denominator of four. This describes fold-to-fold variability; it is not a standard error or a confidence interval. The folds share training observations, so their scores are dependent.</p>
-<p>For a direct comparison, we subtract each baseline fold's accuracy from the accuracy on the same fold for each PCA model. The mean of these paired differences is reported in percentage points. We also pool the held-out predictions to calculate an out-of-fold accuracy, a confusion matrix, and per-class precision, recall, and F1. Pooled accuracy weights each observation equally, whereas mean fold accuracy weights each fold equally.</p>
-<p>No separate external test set is used. The fixed-k results describe this specified cross-validation experiment and should not be interpreted as a guarantee of performance on new wine collections.</p>
-<h3 id="33-neighbour-count-sensitivity-and-tuning">3.3 Neighbour-count sensitivity and tuning</h3>
-<p>The main comparison keeps the neighbour count fixed at five. We additionally evaluate neighbour counts 1, 3, 5, 7, 9, and 11 on the same outer splits for each representation. This sweep is exploratory. Selecting whichever result looks best on these validation folds and reporting it as an independently evaluated tuned model would be optimistic.</p>
-<p>We therefore run a separate nested cross-validation experiment for neighbour-count selection. Each of the five outer training sets contains an inner, stratified three-fold search over the same six neighbour counts. Scaling and PCA are fitted inside the search pipelines. After selection, the pipeline is refitted on the complete outer training set and scored once on its held-out outer fold. The representation is fixed separately for each nested experiment; this procedure selects the neighbour count, not the number of principal components. [4]</p>
-<p>The inner split seed is 42 plus the outer fold number. When neighbour counts tie on the inner mean accuracy, the search selects the smallest tied count, following its ascending parameter order.</p>
-<h2 id="4-main-results">4. Main results</h2>
-<p>As a basic reference, a classifier that always predicts the most frequent training class reaches a mean accuracy of 39.90% on the same folds. The main baseline below uses all 13 chemical features with k-NN.</p>
+<p>One component raises error by 11.91 pp, well above the paired repeat SD of 1.42 pp. Six and seven components give the largest mean reduction, 0.73 pp, or about one fewer mistake per repeat. For both, the paired SD of 1.45 pp is almost twice the mean reduction. With six components, the difference ranges from four more mistakes than the baseline to five fewer, depending on the split.</p>
+<p>The pointwise 95% paired bootstrap interval for the six-component reduction (+0.11 to +1.52 pp) excludes zero even though the direction of the difference changes across repeats. The bootstrap varies the mix of wines while holding their predictions fixed, whereas the repeat SD measures how much the result changes when we repartition the same wines and refit the models.</p>
+<p><strong>Sensitivity to the neighbour count.</strong> The baseline selects the original upper limit, <em>k</em> = 25, in 6 of 50 fits. With the wider grid, 9 of 50 baseline fits choose <em>k</em> above 25, and mean baseline error stays at 3.65% (repeat SD 0.93 pp). Six and seven components give 2.98% and 2.81% error (repeat SDs 0.75 and 0.79 pp), and their gains of 0.67 and 0.84 pp fall within paired SDs of 1.26 and 1.36 pp. One component is the only setting whose gap exceeds one paired repeat SD on either grid. With all 13 components, PCA reproduces the baseline's selected neighbour counts and predictions on every split of both grids.</p>
+<!-- pagebreak -->
+
+<h3 id="multiple-features">Multiple Features</h3>
+<p>Training CV selects 64 components for PCA, and both models select seven neighbours in separate searches. PCA makes 25 validation errors and the baseline makes 26 out of 1,600, a reduction of 0.06 pp against a paired fold SD of 0.46 pp. In Figure 1, error exceeds the baseline by more than one paired fold SD at 1, 2, 4 and 8 components. From 16 through 512 components, the gaps fall within one paired fold SD. All 649 components reproduce the baseline predictions for every training fold and candidate <em>k</em>.</p>
+<figure><img decoding="sync" alt="Multiple Features training CV error after tuning k separately at each dimension. Bars show one SD across five folds. The dashed line and band show the 649-feature baseline and its fold SD. Training CV selects 64 components. Both axes use log scales." src="../results/figures/multiple_features_cv.png"><figcaption>Figure 1. Multiple Features training CV error after tuning k separately at each dimension. Bars show one SD across five folds. The dashed line and band show the 649-feature baseline and its fold SD. Training CV selects 64 components. Both axes use log scales.</figcaption></figure>
+<p><em>Table 2. Multiple Features error on 1,600 training digits and 400 held-out digits. Parentheses give the training CV fold SD in pp. Brackets give 95% Wilson intervals for each test error rate.</em></p>
 <div class="table-wrap" role="region" aria-label="Scrollable report table" tabindex="0"><table>
 <thead>
 <tr>
-<th scope="col">Representation</th>
-<th scope="col" style="text-align: right;">Coordinates used</th>
-<th scope="col" style="text-align: right;">Mean accuracy</th>
-<th scope="col" style="text-align: right;">Sample SD</th>
-<th scope="col" style="text-align: right;">Difference from baseline</th>
+<th scope="col">Model</th>
+<th scope="col" style="text-align: right;">Dimensions</th>
+<th scope="col" style="text-align: right;"><em>k</em></th>
+<th scope="col" style="text-align: right;">CV error (%)</th>
+<th scope="col" style="text-align: right;">Test error (%)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Original features</td>
-<td style="text-align: right;">13</td>
-<td style="text-align: right;">97.17%</td>
-<td style="text-align: right;">2.02 pp</td>
-<td style="text-align: right;">0.00 pp</td>
-</tr>
-<tr>
-<td>PCA</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">2.32 pp</td>
-<td style="text-align: right;">−0.52 pp</td>
-</tr>
-<tr>
-<td>PCA</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">97.19%</td>
-<td style="text-align: right;">1.96 pp</td>
-<td style="text-align: right;">+0.02 pp</td>
-</tr>
-<tr>
-<td>PCA</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">96.06%</td>
-<td style="text-align: right;">1.55 pp</td>
-<td style="text-align: right;">−1.11 pp</td>
-</tr>
-</tbody>
-</table></div>
-<figure><img decoding="sync" alt="Five-fold classification accuracy for the original features and PCA representations, with fold variability." src="../results/figures/accuracy_comparison.png"><figcaption>Figure 3. The main comparison keeps the neighbour count fixed at five. Variability is the sample standard deviation across the matched folds.</figcaption></figure>
-<p>The table reports a fixed neighbour count of five. The standard deviation is measured in percentage points (pp). The apparent advantage of the five-component model is only 0.0159 percentage points before rounding. Both that model and the original-feature baseline correctly classify 173 of 178 out-of-fold observations, giving a pooled accuracy of 97.19%. Their tiny difference in mean fold accuracy arises because the mistakes are distributed differently between folds of 35 and 36 samples. It does not correspond to one model getting more samples correct overall.</p>
-<p>The two-component model correctly classifies 172 of 178 observations, while the ten-component model correctly classifies 171. Out-of-fold predictions are made by five fitted models, each evaluated only on its held-out fold; they are not in-sample predictions from one model trained on all 178 observations.</p>
-<p>For both the baseline and five-component model, all five errors concern samples from Class 2. Their Class 2 recall is 66/71, or 92.96%, while their recalls for Classes 1 and 3 are 100% in this experiment. The baseline assigns two of those Class 2 samples to Class 1 and three to Class 3; the five-component model assigns one to Class 1 and four to Class 3. Matching total accuracy therefore does not mean the classifiers make identical predictions.</p>
-<figure><img decoding="sync" alt="Out-of-fold confusion matrices for the four fixed-k models." src="../results/figures/confusion_matrices.png"><figcaption>Figure 4. Counts pool predictions made only when each observation was held out. Rows identify true classes and columns identify predicted classes.</figcaption></figure>
-<p>Using five principal components reduces the distance calculation from 13 coordinates to five, a reduction of 61.5%, while retaining similar observed accuracy. This is a reduction in feature-space dimension; the experiment does not establish an end-to-end speedup, because fitting and applying PCA also have a computational cost.</p>
-<p>The <a href="../results/analysis.json">machine-readable results</a> include the unrounded fold scores, paired differences, confusion matrices, and class metrics. The <a href="../dashboard/index.html">dashboard</a> provides an interactive comparison and a view of the underlying observations.</p>
-<h2 id="5-sensitivity-and-tuning-results">5. Sensitivity and tuning results</h2>
-<p>The exploratory sweep gives the following mean accuracies on the shared outer folds:</p>
-<div class="table-wrap" role="region" aria-label="Scrollable report table" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col" style="text-align: right;">Neighbours</th>
-<th scope="col" style="text-align: right;">Original features</th>
-<th scope="col" style="text-align: right;">PCA, 2 components</th>
-<th scope="col" style="text-align: right;">PCA, 5 components</th>
-<th scope="col" style="text-align: right;">PCA, 10 components</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">95.51%</td>
-<td style="text-align: right;">96.10%</td>
-<td style="text-align: right;">96.05%</td>
-<td style="text-align: right;">95.51%</td>
-</tr>
-<tr>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">96.62%</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">96.62%</td>
-<td style="text-align: right;">97.17%</td>
-</tr>
-<tr>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">97.17%</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">97.19%</td>
-<td style="text-align: right;">96.06%</td>
-</tr>
-<tr>
+<td>Baseline</td>
+<td style="text-align: right;">649</td>
 <td style="text-align: right;">7</td>
-<td style="text-align: right;">97.19%</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">96.06%</td>
-<td style="text-align: right;">97.75%</td>
+<td style="text-align: right;">1.63 (0.71)</td>
+<td style="text-align: right;">2.50 [1.36, 4.54]</td>
 </tr>
 <tr>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">97.19%</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">96.63%</td>
-<td style="text-align: right;">97.19%</td>
-</tr>
-<tr>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">96.62%</td>
-<td style="text-align: right;">96.08%</td>
-<td style="text-align: right;">96.08%</td>
-<td style="text-align: right;">97.76%</td>
+<td>PCA</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">1.56 (0.63)</td>
+<td style="text-align: right;">2.75 [1.54, 4.86]</td>
 </tr>
 </tbody>
 </table></div>
-<figure><img decoding="sync" alt="Mean classification accuracy as the neighbour count changes for each representation." src="../results/figures/knn_sensitivity.png"><figcaption>Figure 5. The sweep is descriptive. Choosing the highest point after seeing these scores would use the validation folds for selection.</figcaption></figure>
-<p>The ordering depends on the neighbour count. At five neighbours, the five-component model is close to the baseline; at seven or eleven neighbours, the ten-component model has higher observed accuracy. The five-component result should therefore be read as a finding under the fixed classifier setting, not as a universally best representation.</p>
-<p>The separately nested experiment evaluates selecting a neighbour count using only each outer training set:</p>
-<div class="table-wrap" role="region" aria-label="Scrollable report table" tabindex="0"><table>
-<thead>
-<tr>
-<th scope="col">Representation</th>
-<th scope="col" style="text-align: right;">Nested mean accuracy</th>
-<th scope="col" style="text-align: right;">Sample SD</th>
-<th scope="col">Selected neighbours, outer folds 1–5</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Original features</td>
-<td style="text-align: right;">97.75%</td>
-<td style="text-align: right;">2.38 pp</td>
-<td>5, 11, 5, 1, 11</td>
-</tr>
-<tr>
-<td>PCA, 2 components</td>
-<td style="text-align: right;">96.65%</td>
-<td style="text-align: right;">2.32 pp</td>
-<td>3, 3, 7, 3, 3</td>
-</tr>
-<tr>
-<td>PCA, 5 components</td>
-<td style="text-align: right;">96.05%</td>
-<td style="text-align: right;">2.54 pp</td>
-<td>3, 9, 11, 11, 3</td>
-</tr>
-<tr>
-<td>PCA, 10 components</td>
-<td style="text-align: right;">97.75%</td>
-<td style="text-align: right;">2.38 pp</td>
-<td>5, 3, 9, 9, 11</td>
-</tr>
-</tbody>
-</table></div>
-<p>The baseline and ten-component representation tie in nested mean accuracy. The five-component representation scores lower than in the fixed-k experiment, illustrating that tuning does not guarantee an improvement on unseen folds. Selected neighbour counts differ between outer folds because each search sees a different training subset.</p>
-<p>These outputs answer different questions. A high point on the sweep is a candidate setting seen during exploration. A nested score evaluates a specified tuning procedure on outer observations that were not used for that selection. Neither replaces the fixed-k comparison that isolates the effect of the proposed component counts. Full sweep variability and nested fold results are in <a href="../results/analysis.json">analysis.json</a> and the <a href="../results/">CSV exports</a>.</p>
-<h2 id="6-discussion-and-limitations">6. Discussion and limitations</h2>
-<p>The observed results support PCA as a way to compress the representation while maintaining high accuracy on this dataset. At a fixed neighbour count of five, five components perform similarly to the original 13 features, and even two components retain a high classification accuracy. The sensitivity and nested experiments show that the ranking changes with the classifier setting. Retaining more variance does not always improve classification: ten components retain more feature variance than five, yet have lower measured accuracy in the fixed-k experiment. Variance explains the geometry of the measurements; it does not by itself identify the most useful geometry for class separation.</p>
-<p>The dataset is small. One incorrect prediction changes pooled accuracy by approximately 0.56 percentage points, which exceeds the mean accuracy gap between the baseline and five-component model. Validation folds have only 35 or 36 observations, so moving one mistake between folds also changes the fold summaries noticeably.</p>
-<p>We use one seeded outer partition. A different partition could alter the ordering of these closely performing models. The reported standard deviations describe those five folds and do not establish a statistically significant difference. Repeated, matched cross-validation would help assess sensitivity to partition choice; external samples would be needed to assess generalisation to other wine collections.</p>
-<p>The comparison is limited to one dataset, uniform-weight Euclidean k-NN, and the specified representations. It does not establish that five components are universally optimal. Inspecting multiple component counts and neighbour counts also introduces opportunities for selection effects. The nested experiment handles neighbour-count tuning within each representation, but comparing the representations after seeing their outer scores remains a descriptive comparison.</p>
-<p>Finally, a full-data PCA scatter plot can make classes appear visually separated without proving held-out predictive performance. We keep that descriptive plot separate from the fold-specific transformations used for evaluation.</p>
-<p>The feature correlations help motivate reducing dimension: total phenols and flavanoids have a Pearson correlation of 0.865 in this dataset. This indicates shared variation, but a correlation between measurements does not prove that either can be discarded without affecting a classifier.</p>
-<figure><img decoding="sync" alt="Pearson correlations among the 13 chemical measurements." src="../results/figures/feature_correlations.png"><figcaption>Figure 6. Full-data feature correlations are descriptive and do not enter validation preprocessing.</figcaption></figure>
-<h2 id="7-conclusion">7. Conclusion</h2>
-<p>For this matched five-fold experiment, replacing 13 standardised features with five principal components preserves the observed performance of k-NN: the two models make the same number of correct out-of-fold predictions. Two components produce slightly lower accuracy, and ten components do not improve the result. PCA can therefore provide a smaller representation with a modest or negligible accuracy cost here, but the results do not demonstrate that PCA improves accuracy or that more retained components always help. Repeated partitions and an independent dataset would be useful next checks.</p>
+<p>On the test set, both models classify 389 digits correctly and miss the same ten. Only the baseline gets the remaining digit right, so PCA makes one extra error (11 versus 10). The paired difference in test error, PCA minus baseline, is +0.25 pp. Its conservative 95% interval spans zero (-0.92 to +1.38 pp), leaving room for either a gain or a loss.</p>
+<h2 id="discussion">Discussion</h2>
+<p>The Wine estimates describe fixed dimensions on outer folds, and the Multiple Features test evaluates a dimension selected from training data. The 64-component digit model uses about one tenth of the original dimensions for neighbour search, though fitting PCA and projecting new digits still require all six feature blocks.</p>
+<!-- pagebreak -->
+
+<h2 id="limitations">Limitations</h2>
+<p><strong>Wine.</strong> The 50 outer folds share training data and reuse the same 178 wines, so we cannot treat their errors as independent [9]. Repeat SD and MC SE describe partition noise for these wines. We explored Wine before this study and chose six components after inspecting the grid. The bootstrap omits uncertainty from model selection and refitting, so the apparent gain remains exploratory.</p>
+<p><strong>Multiple Features.</strong> We split individual digits without grouping by writer, so the same writer may appear in both sets. The intervals assume independent test digits, and the result may not reflect performance on new writers.</p>
+<p><strong>Equivalence.</strong> We did not specify an acceptable error difference in advance. Thus, “similar” describes the observed rates, and the digit interval spanning zero does not establish equivalence.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>With <em>k</em> tuned separately, one component raises CV error on both datasets. Relative to all features, six or seven components yield about one fewer Wine error per repeat, while 64 components yield one extra error on 400 test digits. Thus, PCA reduces the search dimension with no consistent advantage in error.</p>
 <h2 id="reproducibility">Reproducibility</h2>
-<p>The repository includes the acquired data, Python analysis, pinned dependencies, result tables, figures, and a static dashboard. Run <code>python3 -m src.analysis</code> from the repository root after installing <a href="../requirements.txt">requirements.txt</a> to regenerate the outputs. The recorded environment uses Python 3.10.12 and scikit-learn 1.7.2; exact library versions are also saved in <code>results/analysis.json</code>. CSV exports include fold scores, out-of-fold predictions, model comparisons, class metrics, PCA summaries, and tuning results. Every report figure is available in both PNG and SVG format.</p>
-<p>The original <a href="../project_proposal">proposal</a> and <a href="../early_draft_guidlines">early-draft guidelines</a> are preserved. The <a href="early_draft.md">early draft</a> records the acquired-data and baseline checkpoint, and the <a href="paper_outline.md">paper outline</a> maps the report section by section. Follow the commands in the <a href="../README.md">repository README</a> to run the checks or serve the dashboard locally.</p>
-<h2 id="references">References</h2>
+<p>The <a href="../src/wine_study.py">Wine</a> and <a href="../src/multiple_features.py">Multiple Features</a> scripts use <a href="../requirements.txt">pinned dependencies</a> and export <a href="../results/README.md">scores and predictions</a>. The <a href="../data/multiple_features_protocol.json">digit protocol</a> fixes the test rows, grids and seeds. The original <a href="https://github.com/Wyzard1004/wine/blob/f578b6c692dde5ccacc90348d92944d300a3e477/scripts/build_baseline.py">Wine script</a> and <a href="https://github.com/Wyzard1004/wine/blob/f578b6c692dde5ccacc90348d92944d300a3e477/baseline.txt">baseline results</a> are public.</p>
+<h2 class="unnumbered" id="author-contributions-and-acknowledgements">Author contributions and acknowledgements</h2>
+<p>Pranav Gupta prepared the data and implemented scaling and PCA. Viren Bankapur implemented k-NN and ran validation. William Zhang evaluated the results, prepared the figures and coordinated the report.</p>
+<p>We thank the reviewer for feedback and UCI for the data. We used OpenAI Codex to help write code, verify results, draft the paper, prepare slides and edit the video.</p>
+<h2 class="unnumbered" id="references">References</h2>
 <ol>
-<li>Aeberhard, S., &amp; Forina, M. (1992). <em>Wine</em> [Dataset]. UCI Machine Learning Repository. <a href="https://archive.ics.uci.edu/dataset/109/wine">Dataset and licence</a>. DOI: <a href="https://doi.org/10.24432/C5PC7J">10.24432/C5PC7J</a>. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
-<li>scikit-learn documentation. <a href="https://scikit-learn.org/1.7/modules/generated/sklearn.datasets.load_wine.html"><code>load_wine</code></a>.</li>
-<li>scikit-learn documentation. <a href="https://scikit-learn.org/1.7/common_pitfalls.html">Common pitfalls and recommended practices</a>.</li>
-<li>scikit-learn documentation. <a href="https://scikit-learn.org/1.7/auto_examples/model_selection/plot_nested_cross_validation_iris.html">Nested versus non-nested cross-validation</a>.</li>
+<li>Goldberger, J., Roweis, S., Hinton, G. and Salakhutdinov, R. (2004). Neighbourhood components analysis. <em>Advances in Neural Information Processing Systems</em> 17. <a href="https://proceedings.neurips.cc/paper_files/paper/2004/file/42fe880812925e520249e808937738d2-Paper.pdf">Paper</a></li>
+<li>Fournier, Q. and Aloise, D. (2019). Empirical comparison between autoencoders and traditional dimensionality reduction methods. <em>IEEE AIKE</em>, 211–214. <a href="https://arxiv.org/pdf/2103.04874">Paper</a></li>
+<li>Jain, A. K., Duin, R. P. W. and Mao, J. (2000). Statistical pattern recognition: a review. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em> 22(1), 4–37. <a href="https://doi.org/10.1109/34.824819">DOI</a></li>
+<li>Varma, S. and Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. <em>BMC Bioinformatics</em> 7, 91. <a href="https://doi.org/10.1186/1471-2105-7-91">DOI</a></li>
+<li>Aeberhard, S. and Forina, M. (1992). <em>Wine</em>. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C5PC7J">DOI</a></li>
+<li>Duin, R. (1998). <em>Multiple Features</em>. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C5HC70">DOI</a></li>
+<li>Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. <em>Journal of the American Statistical Association</em> 22(158), 209–212. <a href="https://doi.org/10.1080/01621459.1927.10502953">DOI</a></li>
+<li>Clopper, C. J. and Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. <em>Biometrika</em> 26(4), 404–413. <a href="https://doi.org/10.1093/biomet/26.4.404">DOI</a></li>
+<li>Bates, S., Hastie, T. and Tibshirani, R. (2024). Cross-validation: what does it estimate and how well does it do it? <em>Journal of the American Statistical Association</em> 119(546), 1434–1445. <a href="https://doi.org/10.1080/01621459.2023.2197686">DOI</a></li>
 </ol>
       </article>
       <div class="article-footer">
@@ -301,7 +282,7 @@ Pranav, Viren, and William</p>
   </div>
   <footer class="site-footer">
     <span>Wine / Research report</span>
-    <span>Data: UCI Wine · CC BY 4.0 · Generated from report.md</span>
+    <span>Data: UCI Wine and Multiple Features · CC BY 4.0 · Generated from report.md</span>
   </footer>
 </body>
 </html>
